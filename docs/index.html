@@ -3,50 +3,95 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#A8462F">
+<meta name="theme-color" content="#1E1A17">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="축의금">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preload" as="image" href="img/cover.jpg">
 <title>축의금 조회</title>
 <style>
-:root{color-scheme:light;--bg:#F3F4F6;--surface:#fff;--line:#E2E4E8;--ink:#1E2024;--muted:#5F6470;--accent:#A8462F;--accent-ink:#fff;--soft:#F7E9E5}
+:root{color-scheme:light;--bg:#F3F4F6;--surface:#fff;--line:#E2E4E8;--ink:#1E2024;--muted:#5F6470;--accent:#A8462F;--accent-ink:#fff}
 *,*::before,*::after{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;-webkit-text-size-adjust:100%}
-.wrap{max-width:520px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
-header h1{margin:0;font-size:22px;letter-spacing:-.02em}
-.search{position:sticky;top:0;z-index:2;background:var(--bg);padding:4px 0 12px}
-.search input{width:100%;font:inherit;font-size:18px;padding:14px 44px 14px 16px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:inherit;outline:none}
-.search input:focus{border-color:var(--accent)}
-.search input::-webkit-search-cancel-button{display:none}
-.search .clr{position:absolute;right:8px;top:12px;width:36px;height:36px;border:0;background:none;font-size:20px;color:var(--muted)}
-.meta{font-size:13px;color:var(--muted);margin:0 2px 10px}
-.list{display:grid;gap:10px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:baseline}
-.card .nm{font-size:18px;font-weight:700}
-.card .amt{font-size:18px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;text-align:right}
-.card .sub{grid-column:1/-1;font-size:14px;color:var(--muted)}
-.card mark{background:none;color:var(--accent)}
-.empty{text-align:center;color:var(--muted);padding:48px 0;font-size:15px;line-height:1.6}
+html,body{margin:0;height:100%;background:#1E1A17;color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;cursor:pointer}
+.screen{position:fixed;inset:0;overflow:auto}
 [hidden]{display:none!important}
+
+/* 사진 화면 공통 (표지·결과) */
+.photo{background:#1E1A17 center/cover no-repeat;color:#fff;display:flex;flex-direction:column;justify-content:flex-end}
+.photo::before{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.35) 0,rgba(0,0,0,0) 28%,rgba(0,0,0,0) 45%,rgba(0,0,0,.78) 100%);pointer-events:none}
+.photo .inner{position:relative;width:100%;max-width:520px;margin:0 auto;padding:24px 24px calc(32px + env(safe-area-inset-bottom))}
+.btn{display:block;width:100%;padding:16px;border:0;border-radius:14px;font-size:17px;font-weight:700}
+.btn.light{background:#fff;color:#1E1A17}
+.btn.ghost{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+
+#cover{background-image:url(img/cover.jpg);background-position:50% 40%}
+#cover .eyebrow{margin:0 0 8px;font-size:14px;letter-spacing:.2em;opacity:.85}
+#cover h1{margin:0 0 6px;font-size:34px;letter-spacing:-.02em}
+#cover p{margin:0 0 28px;font-size:16px;opacity:.9;line-height:1.5}
+
+#result.visit{background-image:url(img/visit.jpg);background-position:50% 50%}
+#result.transfer{background-image:url(img/transfer.jpg);background-position:50% 35%}
+#result .tag{display:inline-block;margin:0 0 14px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45);font-size:13px;font-weight:600;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#result .nm{margin:0;font-size:22px;font-weight:600}
+#result .amt{margin:4px 0 10px;font-size:44px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#result .thanks{margin:0 0 24px;font-size:16px;line-height:1.55;opacity:.92}
+
+/* 조회 화면 */
+#search{background:var(--bg)}
+#search .wrap{max-width:520px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}
+.back{border:0;background:none;color:var(--muted);font-size:15px;padding:8px 0;margin-bottom:12px}
+#search h2{margin:0 0 6px;font-size:26px;letter-spacing:-.02em}
+#search .lead{margin:0 0 20px;color:var(--muted);font-size:15px}
+#form{display:grid;gap:10px}
+#q{width:100%;font:inherit;font-size:19px;padding:16px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:inherit;outline:none}
+#q:focus{border-color:var(--accent)}
+#go{background:var(--accent);color:var(--accent-ink)}
+#go:disabled{opacity:.5}
+.msg{margin:18px 2px 0;color:var(--muted);font-size:15px;line-height:1.6}
+.pick{display:grid;gap:10px;margin-top:12px}
+.pick button{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;width:100%;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:inherit}
+.pick b{font-size:18px}
+.pick span{font-size:14px;color:var(--muted)}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header><h1>축의금 조회</h1></header>
-  <div class="search" style="position:sticky">
-    <div style="position:relative">
-      <input id="q" type="search" inputmode="text" autocomplete="off" placeholder="이름 입력 (초성도 돼요: ㄱㅁㅅ)" aria-label="이름 검색">
-      <button class="clr" id="clr" type="button" aria-label="지우기" hidden>×</button>
-    </div>
-  </div>
-  <p class="meta" id="meta"></p>
-  <div class="list" id="list"></div>
-</div>
 
+<section id="cover" class="screen photo">
+  <div class="inner">
+    <p class="eyebrow">THANK YOU</p>
+    <h1>축의금 조회</h1>
+    <p>함께 축하해 주셔서 감사합니다.</p>
+    <button class="btn light" id="start" type="button">조회하기</button>
+  </div>
+</section>
+
+<section id="search" class="screen" hidden>
+  <div class="wrap">
+    <button class="back" type="button" data-back>‹ 처음으로</button>
+    <h2>이름으로 조회</h2>
+    <p class="lead">축의금을 보내주신 분의 이름을 입력해 주세요.</p>
+    <form id="form" autocomplete="off">
+      <input id="q" type="text" enterkeyhint="search" placeholder="이름" aria-label="이름">
+      <button class="btn" id="go" type="submit">조회</button>
+    </form>
+    <div id="out"></div>
+  </div>
+</section>
+
+<section id="result" class="screen photo" hidden>
+  <div class="inner">
+    <span class="tag" id="rTag"></span>
+    <p class="nm" id="rName"></p>
+    <p class="amt" id="rAmt"></p>
+    <p class="thanks" id="rThanks"></p>
+    <button class="btn ghost" type="button" data-back>다른 이름 조회</button>
+  </div>
+</section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -56,60 +101,81 @@ header h1{margin:0;font-size:22px;letter-spacing:-.02em}
   const CFG = window.GIFT_CONFIG || {};
   const sb = supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: false } });
   const $ = id => document.getElementById(id);
-  let rows = [];
-
-  /* ---------- 검색 ---------- */
-  const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
-  const cho = s => [...s].map(c => { const k = c.charCodeAt(0) - 0xAC00; return k >= 0 && k < 11172 ? CHO[Math.floor(k / 588)] : c }).join("");
-  const norm = s => (s || "").replace(/\s+/g, "").toLowerCase();
-  const isCho = s => s && [...s].every(c => CHO.includes(c));
-  const won = n => (Number(n) || 0).toLocaleString("ko-KR") + "원";
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const won = n => (Number(n) || 0).toLocaleString("ko-KR") + "원";
+  const norm = s => (s || "").replace(/\s+/g, "").toLowerCase();
+  let rows = null, loading = null;
 
-  // "홍길동, 김철수"처럼 한 줄에 여러 명이면 그중 한 명과 같아도 정확히 일치로 본다
-  const exact = (r, n) => r.name.split(/[,·/]/).some(p => norm(p) === n) ? 1 : 0;
+  /* ---------- 데이터 ---------- */
+  function load() {
+    return loading = loading || (async () => {
+      const all = [];
+      for (let from = 0; ; from += 1000) {   // Supabase 기본 한 번에 1000행
+        const { data, error } = await sb.from("gifts").select("id,no,name,amount,chk,hall,cheongmo,memo").order("no").range(from, from + 999);
+        if (error) { loading = null; throw error }
+        all.push(...data);
+        if (data.length < 1000) break;
+      }
+      return rows = all;
+    })();
+  }
 
-  function match(q) {
+  // 체크: ㅊ 현장, ㅇ 계좌이체. 비어 있으면 식장 인원이 있으면 현장으로 본다
+  const isVisit = r => r.chk === "ㅊ" || (r.chk !== "ㅇ" && r.hall > 0);
+  // "홍길동, 김철수"처럼 한 줄에 여러 명이면 각자 이름으로도 찾는다
+  const parts = r => r.name.replace(/\(.*?\)/g, "").split(/[,·/]/).map(norm).filter(Boolean);
+
+  function find(q) {
     const n = norm(q);
-    if (!n) return [];
-    const byCho = isCho(n);
-    return rows.filter(r => (byCho ? cho(norm(r.name)) : norm(r.name)).includes(n))
-      .sort((a, b) => exact(b, n) - exact(a, n) || a.name.localeCompare(b.name, "ko"));
+    const exact = rows.filter(r => norm(r.name) === n || parts(r).includes(n));
+    return exact.length ? exact : rows.filter(r => norm(r.name).includes(n));
   }
 
-  function render() {
-    const q = $("q").value, hits = match(q);
-    $("clr").hidden = !q;
-    if (!q.trim()) {
-      $("meta").textContent = rows.length ? `기록 ${rows.length.toLocaleString()}건` : "";
-      $("list").innerHTML = `<div class="empty">찾을 사람의 이름을 입력하세요.</div>`;
-      return;
+  /* ---------- 화면 전환 (폰 뒤로 가기 지원) ---------- */
+  function show(id, push) {
+    for (const s of document.querySelectorAll(".screen")) s.hidden = s.id !== id;
+    if (push) history.pushState({ s: id }, "");
+    if (id === "search") setTimeout(() => $("q").focus(), 50);
+  }
+  history.replaceState({ s: "cover" }, "");
+  addEventListener("popstate", e => show((e.state && e.state.s) || "cover"));
+  document.addEventListener("click", e => { if (e.target.closest("[data-back]")) history.back() });
+
+  $("start").addEventListener("click", () => { show("search", true); load().catch(() => {}) });
+
+  $("form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const q = $("q").value.trim(), out = $("out");
+    if (!q) { $("q").focus(); return }
+    $("q").blur();
+    if (!rows) {
+      $("go").disabled = true; out.innerHTML = `<p class="msg">불러오는 중…</p>`;
+      try { await load() } catch (err) { out.innerHTML = `<p class="msg">불러오지 못했어요. 잠시 후 다시 시도해 주세요.</p>`; return }
+      finally { $("go").disabled = false }
     }
-    $("meta").textContent = hits.length ? `${hits.length}건` : "";
-    if (!hits.length) { $("list").innerHTML = `<div class="empty">‘${esc(q.trim())}’ 기록이 없어요.</div>`; return }
-    const PAY = { "ㅊ": "현장", "ㅇ": "계좌이체" };
-    const sub = r => [PAY[r.chk] || r.chk, r.hall ? `식장 ${r.hall}` : "", r.cheongmo ? "청모" : "", r.memo].filter(Boolean).map(esc).join(" · ");
-    $("list").innerHTML = hits.map(r => `<div class="card"><div class="nm">${esc(r.name)}</div><div class="amt">${won(r.amount)}</div>${sub(r) ? `<div class="sub">${sub(r)}</div>` : ""}</div>`).join("");
+    const hits = find(q);
+    if (!hits.length) { out.innerHTML = `<p class="msg">‘${esc(q)}’ 님의 기록을 찾지 못했어요.<br>이름을 다시 확인해 주세요.</p>`; return }
+    if (hits.length === 1) { out.innerHTML = ""; openResult(hits[0]); return }
+    out.innerHTML = `<p class="msg">${hits.length}분이 있어요. 본인을 선택해 주세요.</p><div class="pick">` +
+      hits.map(r => `<button type="button" data-id="${r.id}"><b>${esc(r.name)}</b><span>${esc(r.memo || (isVisit(r) ? "현장" : "계좌이체"))}</span></button>`).join("") + `</div>`;
+  });
+  $("out").addEventListener("click", e => {
+    const b = e.target.closest("[data-id]");
+    if (b) openResult(rows.find(r => String(r.id) === b.dataset.id));
+  });
+
+  function openResult(r) {
+    const visit = isVisit(r);
+    $("result").className = "screen photo " + (visit ? "visit" : "transfer");
+    $("rTag").textContent = visit ? "현장 방문" : "계좌이체";
+    $("rName").textContent = r.name.replace(/\(.*?\)/g, "").trim() + " 님";
+    $("rAmt").textContent = won(r.amount);
+    $("rThanks").textContent = visit ? "귀한 걸음으로 함께해 주셔서 감사합니다." : "멀리서도 마음 전해주셔서 감사합니다.";
+    show("result", true);
   }
 
-  async function load() {
-    $("meta").textContent = "불러오는 중…";
-    const all = [];
-    for (let from = 0; ; from += 1000) {   // Supabase 기본 한 번에 1000행
-      const { data, error } = await sb.from("gifts").select("id,no,name,amount,chk,hall,cheongmo,memo").order("name").range(from, from + 999);
-      if (error) { $("meta").textContent = "불러오지 못했어요: " + error.message; return }
-      all.push(...data);
-      if (data.length < 1000) break;
-    }
-    rows = all;
-    render();
-  }
-
-  $("q").addEventListener("input", render);
-  $("clr").addEventListener("click", () => { $("q").value = ""; render(); $("q").focus() });
-
-  load();
-  $("q").focus();
+  // 결과 사진 미리 받아 두기
+  addEventListener("load", () => { for (const f of ["visit", "transfer"]) new Image().src = `img/${f}.jpg` });
 })();
 if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {}));
 </script>
