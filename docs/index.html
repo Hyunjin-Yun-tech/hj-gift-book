@@ -68,6 +68,11 @@ button{font:inherit;cursor:pointer}
 #go:disabled{opacity:.5}
 .btn.sub{background:none;color:var(--accent);border:1.5px solid var(--line);font-weight:600}
 .names{margin-top:20px;text-align:left}
+#search.listing .wrap{justify-content:flex-start}   /* 명단이 열려 있으면 위에 붙여 필터 입력 중 화면이 튀지 않게 */
+.names .filter{position:sticky;top:0;z-index:1;padding:8px 0;background:var(--bg)}
+.names .filter input{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;outline:none}
+.names .filter input:focus{border-color:var(--accent)}
+.names .none{margin:16px 2px;color:var(--muted);text-align:center}
 .names h3{margin:22px 2px 10px;font-size:17px;font-weight:700;color:var(--accent)}
 .names .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .names button{padding:12px 6px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;font-size:16px;line-height:1.25;word-break:keep-all}
@@ -179,6 +184,7 @@ button{font:inherit;cursor:pointer}
     const q = $("q").value.trim(), out = $("out");
     if (!q) { $("q").focus(); return }
     $("q").blur();
+    $("search").classList.remove("listing");
     if (!rows) {
       $("go").disabled = true; out.innerHTML = `<p class="msg">불러오는 중…</p>`;
       try { await load() } catch (err) { out.innerHTML = `<p class="msg">불러오지 못했어요. 잠시 후 다시 시도해 주세요.</p>`; return }
@@ -195,19 +201,29 @@ button{font:inherit;cursor:pointer}
   const head = n => { const k = n.charCodeAt(0) - 0xAC00; return k >= 0 && k < 11172 ? BASE[CHO.indexOf(CHO[Math.floor(k / 588)])] : "기타" };
   $("all").addEventListener("click", async () => {
     const out = $("out");
-    if (out.querySelector(".names")) { out.innerHTML = ""; return }   // 한 번 더 누르면 접기
+    if (out.querySelector(".names")) { out.innerHTML = ""; $("search").classList.remove("listing"); return }   // 한 번 더 누르면 접기
     if (!rows) {
       out.innerHTML = `<p class="msg">불러오는 중…</p>`;
       try { await load() } catch (err) { out.innerHTML = `<p class="msg">불러오지 못했어요. 잠시 후 다시 시도해 주세요.</p>`; return }
     }
+    out.innerHTML = `<div class="names"><div class="filter"><input id="nf" type="search" placeholder="명단에서 이름 찾기 (초성도 돼요: ㄱㅁㅅ)" aria-label="명단 필터" autocomplete="off"></div><div id="nl"></div></div>`;
+    $("search").classList.add("listing");
+    $("nf").addEventListener("input", () => renderNames($("nf").value));
+    renderNames("");
+  });
+
+  const cho = s => [...s].map(c => { const k = c.charCodeAt(0) - 0xAC00; return k >= 0 && k < 11172 ? CHO[Math.floor(k / 588)] : c }).join("");
+  function renderNames(f) {
+    const n = norm(f), byCho = n && [...n].every(c => CHO.includes(c));
     const sorted = [...rows].sort((a, b) => a.name.localeCompare(b.name, "ko"));
     const dup = new Set(sorted.filter((r, i) => i && norm(sorted[i - 1].name) === norm(r.name)).map(r => norm(r.name)));
+    const shown = n ? sorted.filter(r => (byCho ? cho(norm(r.name)) : norm(r.name)).includes(n)) : sorted;
     const groups = new Map();
-    for (const r of sorted) { const h = head(r.name); if (!groups.has(h)) groups.set(h, []); groups.get(h).push(r) }
-    out.innerHTML = `<div class="names">` + [...groups].map(([h, rs]) => `<h3>${h}</h3><div class="grid">` +
+    for (const r of shown) { const h = head(r.name); if (!groups.has(h)) groups.set(h, []); groups.get(h).push(r) }
+    $("nl").innerHTML = shown.length ? [...groups].map(([h, rs]) => `<h3>${h}</h3><div class="grid">` +
       rs.map(r => `<button type="button" data-id="${r.id}">${esc(r.name)}${dup.has(norm(r.name)) ? `<small>${esc(r.memo || (isVisit(r) ? "현장" : "계좌이체"))}</small>` : ""}</button>`).join("") +
-      `</div>`).join("") + `</div>`;
-  });
+      `</div>`).join("") : `<p class="none">‘${esc(f.trim())}’ 이(가) 들어간 이름이 없어요.</p>`;
+  }
 
   $("out").addEventListener("click", e => {
     const b = e.target.closest("[data-id]");
@@ -241,7 +257,7 @@ button{font:inherit;cursor:pointer}
     $("rName").textContent = r.name.replace(/\(.*?\)/g, "").trim() + " 님";
     countUp($("rAmt"), r.amount);
     $("rThanks").textContent = visit ? "귀한 걸음으로 함께해 주셔서 감사합니다." : "멀리서도 마음 전해주셔서 감사합니다.";
-    $("q").value = ""; $("out").innerHTML = "";   // 돌아왔을 때 검색창이 비어 있게
+    $("q").value = ""; $("out").innerHTML = ""; $("search").classList.remove("listing");   // 돌아왔을 때 검색창이 비어 있게
     show("result", "replace");   // 조회 중 화면 자리를 결과로 바꿈 → 뒤로 가기 = 조회 화면
     if (!reduce) burst();
   }
