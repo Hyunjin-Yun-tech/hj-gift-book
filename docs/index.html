@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#A8462F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="축의금">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>축의금 조회</title>
+<style>
+:root{color-scheme:light;--bg:#F3F4F6;--surface:#fff;--line:#E2E4E8;--ink:#1E2024;--muted:#5F6470;--accent:#A8462F;--accent-ink:#fff;--soft:#F7E9E5}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:520px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+header h1{margin:0;font-size:22px;letter-spacing:-.02em}
+.search{position:sticky;top:0;z-index:2;background:var(--bg);padding:4px 0 12px}
+.search input{width:100%;font:inherit;font-size:18px;padding:14px 44px 14px 16px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:inherit;outline:none}
+.search input:focus{border-color:var(--accent)}
+.search input::-webkit-search-cancel-button{display:none}
+.search .clr{position:absolute;right:8px;top:12px;width:36px;height:36px;border:0;background:none;font-size:20px;color:var(--muted)}
+.meta{font-size:13px;color:var(--muted);margin:0 2px 10px}
+.list{display:grid;gap:10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:baseline}
+.card .nm{font-size:18px;font-weight:700}
+.card .amt{font-size:18px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;text-align:right}
+.card .sub{grid-column:1/-1;font-size:14px;color:var(--muted)}
+.card mark{background:none;color:var(--accent)}
+.empty{text-align:center;color:var(--muted);padding:48px 0;font-size:15px;line-height:1.6}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>축의금 조회</h1></header>
+  <div class="search" style="position:sticky">
+    <div style="position:relative">
+      <input id="q" type="search" inputmode="text" autocomplete="off" placeholder="이름 입력 (초성도 돼요: ㄱㅁㅅ)" aria-label="이름 검색">
+      <button class="clr" id="clr" type="button" aria-label="지우기" hidden>×</button>
+    </div>
+  </div>
+  <p class="meta" id="meta"></p>
+  <div class="list" id="list"></div>
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script>
+(function () {
+  "use strict";
+  const CFG = window.GIFT_CONFIG || {};
+  const sb = supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: false } });
+  const $ = id => document.getElementById(id);
+  let rows = [];
+
+  /* ---------- 검색 ---------- */
+  const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+  const cho = s => [...s].map(c => { const k = c.charCodeAt(0) - 0xAC00; return k >= 0 && k < 11172 ? CHO[Math.floor(k / 588)] : c }).join("");
+  const norm = s => (s || "").replace(/\s+/g, "").toLowerCase();
+  const isCho = s => s && [...s].every(c => CHO.includes(c));
+  const won = n => (Number(n) || 0).toLocaleString("ko-KR") + "원";
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // "홍길동, 김철수"처럼 한 줄에 여러 명이면 그중 한 명과 같아도 정확히 일치로 본다
+  const exact = (r, n) => r.name.split(/[,·/]/).some(p => norm(p) === n) ? 1 : 0;
+
+  function match(q) {
+    const n = norm(q);
+    if (!n) return [];
+    const byCho = isCho(n);
+    return rows.filter(r => (byCho ? cho(norm(r.name)) : norm(r.name)).includes(n))
+      .sort((a, b) => exact(b, n) - exact(a, n) || a.name.localeCompare(b.name, "ko"));
+  }
+
+  function render() {
+    const q = $("q").value, hits = match(q);
+    $("clr").hidden = !q;
+    if (!q.trim()) {
+      $("meta").textContent = rows.length ? `기록 ${rows.length.toLocaleString()}건` : "";
+      $("list").innerHTML = `<div class="empty">찾을 사람의 이름을 입력하세요.</div>`;
+      return;
+    }
+    $("meta").textContent = hits.length ? `${hits.length}건` : "";
+    if (!hits.length) { $("list").innerHTML = `<div class="empty">‘${esc(q.trim())}’ 기록이 없어요.</div>`; return }
+    const PAY = { "ㅊ": "현장", "ㅇ": "계좌이체" };
+    const sub = r => [PAY[r.chk] || r.chk, r.hall ? `식장 ${r.hall}` : "", r.cheongmo ? "청모" : "", r.memo].filter(Boolean).map(esc).join(" · ");
+    $("list").innerHTML = hits.map(r => `<div class="card"><div class="nm">${esc(r.name)}</div><div class="amt">${won(r.amount)}</div>${sub(r) ? `<div class="sub">${sub(r)}</div>` : ""}</div>`).join("");
+  }
+
+  async function load() {
+    $("meta").textContent = "불러오는 중…";
+    const all = [];
+    for (let from = 0; ; from += 1000) {   // Supabase 기본 한 번에 1000행
+      const { data, error } = await sb.from("gifts").select("id,no,name,amount,chk,hall,cheongmo,memo").order("name").range(from, from + 999);
+      if (error) { $("meta").textContent = "불러오지 못했어요: " + error.message; return }
+      all.push(...data);
+      if (data.length < 1000) break;
+    }
+    rows = all;
+    render();
+  }
+
+  $("q").addEventListener("input", render);
+  $("clr").addEventListener("click", () => { $("q").value = ""; render(); $("q").focus() });
+
+  load();
+  $("q").focus();
+})();
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {}));
+</script>
+</body>
+</html>
