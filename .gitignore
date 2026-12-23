@@ -2,3 +2,4 @@ data/
 *.xlsx
 *.csv
 __pycache__/
+icons/*.png
