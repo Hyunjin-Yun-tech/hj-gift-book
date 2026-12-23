@@ -215,6 +215,7 @@ button{font:inherit;cursor:pointer}
     $("rName").textContent = r.name.replace(/\(.*?\)/g, "").trim() + " 님";
     countUp($("rAmt"), r.amount);
     $("rThanks").textContent = visit ? "귀한 걸음으로 함께해 주셔서 감사합니다." : "멀리서도 마음 전해주셔서 감사합니다.";
+    $("q").value = ""; $("out").innerHTML = "";   // 돌아왔을 때 검색창이 비어 있게
     show("result", "replace");   // 조회 중 화면 자리를 결과로 바꿈 → 뒤로 가기 = 조회 화면
     if (!reduce) burst();
   }
