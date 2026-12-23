@@ -82,7 +82,7 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 
 /* 봉투 열림 */
 #loading .page{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.env{--t:1800ms;position:relative;width:280px;height:184px;margin:150px 0 28px;perspective:900px}
+.env{--t:3000ms;position:relative;width:280px;height:184px;margin:150px 0 28px;perspective:900px}
 .env .back,.env .front,.env .flap{position:absolute;left:0;width:100%}
 .env .back{top:0;height:100%;background:#EFE6DA;border-radius:6px;box-shadow:0 14px 30px rgba(48,40,36,.16)}
 .env .letter{position:absolute;left:16px;right:16px;top:12px;height:230px;background:var(--card);border-radius:6px;padding:8px;box-shadow:0 0 0 1px var(--line);transform:translateY(0);z-index:2}
@@ -331,7 +331,8 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
   list.addEventListener("click", e => { const li = e.target.closest("[data-sug]"); if (li) pickName(li.dataset.sug) });
   $("clr").addEventListener("click", () => { q.value = ""; $("out").innerHTML = ""; closeSug(); syncClr(); q.focus() });
 
-  function pickName(n) { q.value = n; syncClr(); closeSug(); runSearch(n) }
+  // 추천 이름을 고르면 입력칸에만 넣고, 조회는 조회 버튼(또는 Enter)으로
+  function pickName(n) { q.value = n; syncClr(); closeSug(); q.focus() }
 
   $("form").addEventListener("submit", e => { e.preventDefault(); closeSug(); runSearch(q.value.trim()) });
 
@@ -373,13 +374,13 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
     if (b) reveal(rows.find(r => String(r.id) === b.dataset.id));
   });
 
-  /* ---------- 봉투 열림 (처음 1.8초, 다시 볼 때 0.65초, 모션 감소면 바로) ---------- */
+  /* ---------- 봉투 열림 (매번 3초 동안 뜸 들이기, 모션 감소면 바로) ---------- */
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  let req = 0, opened = 0;   // 새 조회나 뒤로 가기가 오면 req가 바뀌어 이전 연출은 스스로 멈춤
+  let req = 0;   // 새 조회나 뒤로 가기가 오면 req가 바뀌어 이전 연출은 스스로 멈춤
   async function reveal(r) {
     const my = ++req;
     if (reduce()) { openResult(r, true); return }
-    const t = opened++ ? 650 : 1800, env = $("env");
+    const t = 3000, env = $("env");
     env.style.setProperty("--t", t + "ms");
     $("lWho").textContent = clean(r.name) + " 님께";
     env.classList.remove("play"); void env.offsetWidth; env.classList.add("play");
