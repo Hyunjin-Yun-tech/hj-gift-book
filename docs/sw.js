@@ -1,6 +1,6 @@
 /* 화면은 네트워크 우선(끊기면 저장본), CDN 라이브러리는 저장본 우선. DB 요청은 건드리지 않는다. */
-const CACHE = "gift-v7";
-const SHELL = ["./", "./index.html", "./config.js", "./manifest.webmanifest", "./icon-192.png", "./img/cover.jpg", "./img/visit.jpg", "./img/transfer.jpg"];
+const CACHE = "gift-v8";
+const SHELL = ["./", "./index.html", "./config.js", "./manifest.webmanifest", "./icon-192.png", "./img/cover.jpg", "./img/visit.jpg", "./img/transfer.jpg", "./img/loading.jpg"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())) });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));

@@ -43,18 +43,29 @@ button{font:inherit;cursor:pointer}
 #result .amt{margin:4px 0 10px;font-size:44px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 #result .thanks{margin:0 0 24px;font-size:16px;line-height:1.55;opacity:.92}
 
+/* 조회 중 */
+#loading{background-image:url(img/loading.jpg?v=3);background-position:50% 30%}
+#loading .inner{text-align:center}
+#loading .who{margin:0 0 6px;font-size:22px;font-weight:700}
+#loading .step{margin:0 0 20px;font-size:16px;opacity:.9;min-height:1.5em}
+.bar{height:4px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#fff;border-radius:4px}
+#loading.run .bar i{animation:fill var(--dur) cubic-bezier(.3,.1,.2,1) forwards}
+@keyframes fill{to{width:100%}}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
+
 /* 조회 화면 */
 #search{background:var(--bg)}
-#search .wrap{max-width:520px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}
-.back{border:0;background:none;color:var(--muted);font-size:15px;padding:8px 0;margin-bottom:12px}
-#search h2{margin:0 0 6px;font-size:26px;letter-spacing:-.02em}
-#search .lead{margin:0 0 20px;color:var(--muted);font-size:15px}
+#search .wrap{min-height:100%;max-width:520px;margin:0 auto;padding:calc(64px + env(safe-area-inset-top)) 24px calc(48px + env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:center;text-align:center}
+.back{position:absolute;top:calc(12px + env(safe-area-inset-top));left:16px;border:0;background:none;color:var(--muted);font-size:15px;padding:8px}
+#search h2{margin:0 0 8px;font-size:28px;letter-spacing:-.02em}
+#search .lead{margin:0 0 28px;color:var(--muted);font-size:15px}
 #form{display:grid;gap:10px}
-#q{width:100%;font:inherit;font-size:19px;padding:16px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:inherit;outline:none}
+#q{width:100%;font:inherit;font-size:20px;text-align:center;padding:16px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:inherit;outline:none}
 #q:focus{border-color:var(--accent)}
 #go{background:var(--accent);color:var(--accent-ink)}
 #go:disabled{opacity:.5}
-.msg{margin:18px 2px 0;color:var(--muted);font-size:15px;line-height:1.6}
+.msg{margin:20px 2px 0;color:var(--muted);font-size:15px;line-height:1.6}
 .pick{display:grid;gap:10px;margin-top:12px}
 .pick button{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;width:100%;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:inherit}
 .pick b{font-size:18px}
@@ -84,6 +95,14 @@ button{font:inherit;cursor:pointer}
   </div>
 </section>
 
+<section id="loading" class="screen photo" hidden>
+  <div class="inner">
+    <p class="who" id="lWho"></p>
+    <p class="step" id="lStep" aria-live="polite"></p>
+    <div class="bar"><i></i></div>
+  </div>
+</section>
+
 <section id="result" class="screen photo" hidden>
   <div class="bgz"></div>
   <div class="inner">
@@ -94,6 +113,8 @@ button{font:inherit;cursor:pointer}
     <button class="btn ghost" type="button" data-back>다른 이름 조회</button>
   </div>
 </section>
+
+<canvas id="fx" hidden></canvas>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -136,11 +157,11 @@ button{font:inherit;cursor:pointer}
   /* ---------- 화면 전환 (폰 뒤로 가기 지원) ---------- */
   function show(id, push) {
     for (const s of document.querySelectorAll(".screen")) s.hidden = s.id !== id;
-    if (push) history.pushState({ s: id }, "");
+    if (push === "replace") history.replaceState({ s: id }, ""); else if (push) history.pushState({ s: id }, "");
     if (id === "search") setTimeout(() => $("q").focus(), 50);
   }
   history.replaceState({ s: "cover" }, "");
-  addEventListener("popstate", e => show((e.state && e.state.s) || "cover"));
+  addEventListener("popstate", e => { const s = (e.state && e.state.s) || "cover"; show(s === "loading" ? "search" : s) });
   document.addEventListener("click", e => { if (e.target.closest("[data-back]")) history.back() });
 
   $("start").addEventListener("click", () => { show("search", true); load().catch(() => {}) });
@@ -157,27 +178,107 @@ button{font:inherit;cursor:pointer}
     }
     const hits = find(q);
     if (!hits.length) { out.innerHTML = `<p class="msg">‘${esc(q)}’ 님의 기록을 찾지 못했어요.<br>이름을 다시 확인해 주세요.</p>`; return }
-    if (hits.length === 1) { out.innerHTML = ""; openResult(hits[0]); return }
+    if (hits.length === 1) { out.innerHTML = ""; reveal(hits[0]); return }
     out.innerHTML = `<p class="msg">${hits.length}분이 있어요. 본인을 선택해 주세요.</p><div class="pick">` +
       hits.map(r => `<button type="button" data-id="${r.id}"><b>${esc(r.name)}</b><span>${esc(r.memo || (isVisit(r) ? "현장" : "계좌이체"))}</span></button>`).join("") + `</div>`;
   });
   $("out").addEventListener("click", e => {
     const b = e.target.closest("[data-id]");
-    if (b) openResult(rows.find(r => String(r.id) === b.dataset.id));
+    if (b) reveal(rows.find(r => String(r.id) === b.dataset.id));
   });
+
+  /* ---------- 조회 중 (일부러 뜸 들이기) ---------- */
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  let busy = false;
+  async function reveal(r) {
+    if (busy) return; busy = true;
+    const L = $("loading"), name = r.name.replace(/\(.*?\)/g, "").trim();
+    const steps = ["축의금 장부를 펼치는 중", `${name} 님을 찾는 중`, "봉투를 여는 중", "금액을 세는 중"];
+    const each = reduce ? 300 : 800;
+    L.style.setProperty("--dur", steps.length * each + "ms");
+    $("lWho").textContent = name + " 님";
+    L.classList.remove("run"); void L.offsetWidth; L.classList.add("run");
+    show("loading", true);
+    for (const t of steps) { $("lStep").textContent = t + "…"; await sleep(each); if (L.hidden) break }
+    busy = false;
+    if (!L.hidden) openResult(r);   // 기다리는 중 뒤로 가기를 누르면 결과를 띄우지 않음
+  }
 
   function openResult(r) {
     const visit = isVisit(r);
     $("result").className = "screen photo " + (visit ? "visit" : "transfer");
     $("rTag").textContent = visit ? "현장 방문" : "계좌이체";
     $("rName").textContent = r.name.replace(/\(.*?\)/g, "").trim() + " 님";
-    $("rAmt").textContent = won(r.amount);
+    countUp($("rAmt"), r.amount);
     $("rThanks").textContent = visit ? "귀한 걸음으로 함께해 주셔서 감사합니다." : "멀리서도 마음 전해주셔서 감사합니다.";
-    show("result", true);
+    show("result", "replace");   // 조회 중 화면 자리를 결과로 바꿈 → 뒤로 가기 = 조회 화면
+    if (!reduce) burst();
+  }
+
+  function countUp(el, to) {
+    if (reduce) { el.textContent = won(to); return }
+    const t0 = performance.now(), dur = 900;
+    (function tick(t) {
+      const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = won(Math.round(to * e / 1000) * 1000);
+      if (k < 1) requestAnimationFrame(tick); else el.textContent = won(to);
+    })(t0);
+  }
+
+  /* ---------- 돈다발 펑 (아래에서 위로 터졌다가 팔랑이며 떨어짐) ---------- */
+  const BILLS = [  // 바탕, 테두리, 숫자
+    ["#F3D27A", "#B8902F", "50000"], ["#F3D27A", "#B8902F", "50000"],
+    ["#A9D18E", "#5E8C46", "10000"], ["#EFA987", "#B5653F", "5000"]
+  ];
+  let sprites = null;
+  function makeSprites(d) {
+    return BILLS.map(([bg, line, num]) => {
+      const w = 56 * d, h = 26 * d, c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      const g = c.getContext("2d");
+      g.fillStyle = bg; g.fillRect(0, 0, w, h);
+      g.strokeStyle = line; g.lineWidth = 1.5 * d; g.strokeRect(2 * d, 2 * d, w - 4 * d, h - 4 * d);
+      g.fillStyle = line; g.globalAlpha = .55;
+      g.beginPath(); g.arc(w * .72, h / 2, h * .28, 0, 7); g.fill();
+      g.globalAlpha = 1; g.font = `700 ${8 * d}px system-ui,sans-serif`; g.textBaseline = "middle";
+      g.fillText(num, 6 * d, h / 2);
+      return c;
+    });
+  }
+  function burst() {
+    const cv = $("fx"), d = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+    cv.width = W * d; cv.height = H * d; cv.hidden = false;
+    const g = cv.getContext("2d");
+    sprites = sprites || makeSprites(d);
+    const S = H / 800, ps = [];
+    const add = (x, n, spread, delay) => {
+      for (let i = 0; i < n; i++) ps.push({
+        x: x + (Math.random() - .5) * 40, y: H + 30,
+        vx: (Math.random() - .5) * spread * S, vy: -(15 + Math.random() * 9) * S,
+        r: Math.random() * 6, vr: (Math.random() - .5) * .3, f: Math.random() * 6, vf: .12 + Math.random() * .12,
+        s: sprites[(Math.random() * sprites.length) | 0], delay
+      });
+    };
+    add(W / 2, 46, 16, 0); add(W * .12, 18, 10, 180); add(W * .88, 18, 10, 180);
+    const t0 = performance.now();
+    (function frame(t) {
+      const el = t - t0; let alive = 0;
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+      for (const p of ps) {
+        if (el < p.delay) { alive++; continue }
+        p.vy += .38 * S; p.vx *= .985; if (p.vy > 2.6 * S) p.vy = 2.6 * S;   // 올라갔다가 천천히 떨어짐
+        p.x += p.vx + Math.sin(p.f) * .8; p.y += p.vy; p.r += p.vr; p.f += p.vf;
+        if (p.y < H + 60) alive++;
+        g.setTransform(d * Math.cos(p.r), d * Math.sin(p.r), -d * Math.sin(p.r) * Math.cos(p.f), d * Math.cos(p.r) * Math.cos(p.f), p.x * d, p.y * d);
+        g.drawImage(p.s, -p.s.width / d / 2, -p.s.height / d / 2, p.s.width / d, p.s.height / d);
+      }
+      if (alive && el < 7000) requestAnimationFrame(frame); else { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); cv.hidden = true }
+    })(t0);
   }
 
   // 결과 사진 미리 받아 두기
-  addEventListener("load", () => { for (const f of ["visit", "transfer"]) new Image().src = `img/${f}.jpg?v=3` });
+  addEventListener("load", () => { for (const f of ["loading", "visit", "transfer"]) new Image().src = `img/${f}.jpg?v=3` });
 })();
 if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {}));
 </script>
