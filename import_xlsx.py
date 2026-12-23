@@ -1,7 +1,7 @@
 """축의금 엑셀 → data/setup-all.sql (스키마 + 데이터, SQL Editor 에 통째로 붙여넣고 Run).
 사용: python import_xlsx.py 시트.xlsx
 엑셀 머리글: 번호 | 성명 | 체크 | 식장(수) | 금액 (만 원) | 비고 | 청모
-다시 실행하면 gifts 를 비우고 새로 넣는다(엑셀이 원본)."""
+다시 실행하면 엑셀에서 온 행만 지우고 새로 넣는다. 앱 '명단 추가'로 들어온 행(no 비어 있음)은 남는다."""
 import pathlib, sys
 import openpyxl
 
@@ -39,7 +39,7 @@ def main(path):
     values = ",\n".join("(" + ", ".join(q(x[k]) for k in keys) + ")" for x in rows)
     sql = ((ROOT / "supabase" / "schema.sql").read_text(encoding="utf-8")
            + f"\n-- 3) 데이터 ({len(rows)}건, {pathlib.Path(path).name})\n"
-           + "truncate public.gifts restart identity;\n"
+           + "delete from public.gifts where no is not null;  -- 엑셀에서 온 행만 지우고, 앱에서 추가한 행(no 비어 있음)은 남김\n"
            + f"insert into public.gifts ({', '.join(keys)}) values\n{values};\n")
     dst = ROOT / "data" / "setup-all.sql"
     dst.parent.mkdir(exist_ok=True)

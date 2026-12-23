@@ -22,7 +22,7 @@
 :root{color-scheme:light;--paper:#FAF7F2;--card:#FFFFFF;--ink:#302824;--muted:#6B5D55;--line:#E5DBCF;--wine:#843F48;--wine-dk:#6E333B;--gold:#B99562;
   --serif:"Noto Serif KR","Nanum Myeongjo","AppleMyungjo","Batang",serif;--sans:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
 *,*::before,*::after{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-text-size-adjust:100%}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-text-size-adjust:100%;word-break:keep-all}
 button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -109,10 +109,31 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #rName{margin:0 0 14px;font-size:26px}
 .amtbox{margin:0 auto 18px;padding:18px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
 .amt{margin:0;font-family:var(--serif);font-weight:700;font-size:38px;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--wine)}
-.amt.masked{color:#B9ABA0;letter-spacing:.08em}
-.amtbox .btn{margin-top:14px}
-.link{margin-top:8px;border:0;background:none;color:var(--muted);font-size:14px;text-decoration:underline;min-height:44px;padding:8px}
 #rThanks{margin:0 0 22px}
+/* 명단 추가: 조회 화면 오른쪽 아래 버튼 → 아래에서 올라오는 입력창 */
+.fab{position:fixed;right:max(16px,calc(50% - 220px + 16px));bottom:calc(18px + env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;gap:6px;min-height:48px;padding:12px 18px;border:0;border-radius:999px;background:var(--wine);color:#fff;font-size:15px;font-weight:700;box-shadow:0 6px 18px rgba(110,51,59,.32)}
+.fab b{font-size:20px;line-height:1;font-weight:500}
+#search .page{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+#addDlg{width:100%;max-width:440px;margin:auto auto 0;padding:0;border:0;border-radius:18px 18px 0 0;background:var(--paper);color:var(--ink)}
+#addDlg::backdrop{background:rgba(48,40,36,.45)}
+#addDlg form{display:grid;gap:14px;padding:22px 22px calc(22px + env(safe-area-inset-bottom))}
+#addDlg h3{margin:0;font-size:21px}
+#addDlg .sub{font-size:14px;margin-top:-8px}
+.fld{display:grid;gap:6px;font-size:14px;font-weight:600;color:var(--muted)}
+.fld input{font:inherit;font-size:17px;font-weight:400;color:var(--ink);padding:13px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);outline:none}
+.fld input:focus{border-color:var(--wine);box-shadow:0 0 0 3px rgba(132,63,72,.12)}
+.unit{position:relative}.unit input{width:100%;padding-right:52px}.unit span{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:400}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;inset:0}
+.seg span{display:flex;align-items:center;justify-content:center;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-weight:600}
+.seg input:checked+span{border-color:var(--wine);background:#F6ECEC;color:var(--wine)}
+.seg input:focus-visible+span{outline:2px solid var(--wine);outline-offset:2px}
+.warn{margin:0;font-size:13px;color:#8A5A1E}
+.err{margin:0;font-size:14px;color:#B3261E}
+.err:empty{display:none}
+.row2{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+.toast{position:fixed;left:50%;width:max-content;bottom:calc(84px + env(safe-area-inset-bottom));z-index:30;transform:translateX(-50%);max-width:calc(100% - 32px);padding:12px 18px;border-radius:999px;background:var(--ink);color:#fff;font-size:15px;box-shadow:0 6px 18px rgba(0,0,0,.2)}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -148,6 +169,37 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
     </form>
     <div id="out" aria-live="polite"></div>
   </div>
+  <button class="fab" id="addBtn" type="button" aria-haspopup="dialog"><b aria-hidden="true">+</b>명단 추가</button>
+  <dialog id="addDlg" aria-labelledby="addTitle">
+    <form id="addForm" novalidate>
+      <h3 class="serif" id="addTitle">명단 추가</h3>
+      <p class="sub">새로 기억난 분을 적어 주세요. 저장하면 바로 조회돼요.</p>
+      <label class="fld">성함
+        <input id="aName" type="text" maxlength="30" autocomplete="off" required>
+      </label>
+      <p class="warn" id="aDup" hidden></p>
+      <label class="fld">금액
+        <span class="unit"><input id="aAmt" type="number" inputmode="numeric" min="1" max="1000" step="1" placeholder="예: 10" required><span>만 원</span></span>
+      </label>
+      <div class="fld" role="radiogroup" aria-label="전달 방식">전달 방식
+        <div class="seg">
+          <label><input type="radio" name="aWay" value="ㅊ" checked><span>현장 방문</span></label>
+          <label><input type="radio" name="aWay" value="ㅇ"><span>계좌이체</span></label>
+        </div>
+      </div>
+      <label class="fld" id="aMealWrap">식권
+        <span class="unit"><input id="aMeal" type="number" inputmode="numeric" min="0" max="20" step="1" value="1"><span>장</span></span>
+      </label>
+      <label class="fld">비고 (선택)
+        <input id="aMemo" type="text" maxlength="60" autocomplete="off">
+      </label>
+      <p class="err" id="aErr" role="alert"></p>
+      <div class="row2">
+        <button class="btn line" type="button" id="aCancel">취소</button>
+        <button class="btn wine" type="submit" id="aSave">저장</button>
+      </div>
+    </form>
+  </dialog>
 </section>
 
 <section id="loading" class="screen" hidden>
@@ -169,9 +221,7 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
     <div class="tags"><span class="tag" id="rTag"></span><span class="tag" id="rMeal" hidden></span></div>
     <h2 class="serif" id="rName"></h2>
     <div class="amtbox">
-      <p class="amt masked" id="rAmt" aria-live="polite">●●●,●●●원</p>
-      <button class="btn wine" id="showAmt" type="button"><span class="seal" aria-hidden="true"></span>금액 확인하기</button>
-      <button class="link" id="hideAmt" type="button" hidden>금액 가리기</button>
+      <p class="amt" id="rAmt" aria-live="polite"></p>
     </div>
     <p class="sub" id="rThanks"></p>
     <button class="btn line" type="button" data-back>다른 이름 조회</button>
@@ -242,10 +292,9 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
     for (const s of document.querySelectorAll(".screen")) s.hidden = s.id !== id;
     if (push === "replace") history.replaceState({ s: id }, ""); else if (push) history.pushState({ s: id }, "");
     if (id === "search") setTimeout(() => $("q").focus({ preventScroll: true }), 60);
-    if (id !== "result") maskAmount();
   }
   history.replaceState({ s: "cover" }, "");
-  addEventListener("popstate", e => { const s = (e.state && e.state.s) || "cover"; req++; show(s === "loading" || s === "result" ? "search" : s) });
+  addEventListener("popstate", e => { const s = (e.state && e.state.s) || "cover"; req++; if ($("addDlg").open) $("addDlg").close(); show(s === "loading" || s === "result" ? "search" : s) });
   document.addEventListener("click", e => { if (e.target.closest("[data-back]")) history.back() });
   $("start").addEventListener("click", () => { show("search", true); load().catch(() => {}) });
 
@@ -339,9 +388,7 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
     if (my === req && !$("loading").hidden) openResult(r);
   }
 
-  let cur = null;
   function openResult(r, push) {
-    cur = r;
     const visit = isVisit(r), img = $("rImg");
     img.src = `img/${visit ? "visit" : "transfer"}.jpg?v=3`; img.className = visit ? "visit" : "transfer";
     img.alt = visit ? "하객 앞을 걸어 나오는 신랑 신부" : "빈 예식장에 함께 선 신랑 신부";
@@ -352,27 +399,13 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
     $("rThanks").textContent = visit ? "귀한 걸음으로 함께해 주셔서 감사합니다." : "멀리서도 마음 전해주셔서 감사합니다.";
     q.value = ""; $("out").innerHTML = ""; closeSug(); syncClr();   // 돌아왔을 때 검색창이 비어 있게
     show("result", push ? true : "replace");   // 조회 중 화면 자리를 결과로 바꿈 → 뒤로 가기 = 조회 화면
-    maskAmount();
-    $("showAmt").focus({ preventScroll: true });
-  }
-
-  /* ---------- 금액: 기본은 가림, '금액 확인하기'를 눌러야 보임 ---------- */
-  let countTimer = 0;
-  function maskAmount() {
-    cancelAnimationFrame(countTimer);
-    const a = $("rAmt"); a.textContent = "●●●,●●●원"; a.classList.add("masked");
-    $("showAmt").hidden = false; $("hideAmt").hidden = true;
-  }
-  $("showAmt").addEventListener("click", () => {
-    if (!cur) return;
-    const a = $("rAmt"); a.classList.remove("masked");
-    $("showAmt").hidden = true; $("hideAmt").hidden = false;
-    countUp(a, cur.amount);
+    countUp($("rAmt"), r.amount);   // 결과가 뜨면 금액이 바로 올라가며 돈다발이 터짐
     if (!reduce()) burst();
-  });
-  $("hideAmt").addEventListener("click", () => { maskAmount(); $("showAmt").focus() });
+  }
 
+  let countTimer = 0;
   function countUp(el, to) {
+    cancelAnimationFrame(countTimer);
     if (reduce()) { el.textContent = won(to); return }
     const t0 = performance.now(), dur = 900;
     (function tick(t) {
@@ -382,19 +415,8 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
     })(t0);
   }
 
-  /* ---------- 개인정보: 잠시 안 쓰거나 앱을 벗어나면 금액을 다시 가리고 검색을 비움 ---------- */
-  let idle = 0;
-  function resetIdle() {
-    clearTimeout(idle);
-    idle = setTimeout(() => {
-      maskAmount(); q.value = ""; $("out").innerHTML = ""; closeSug(); syncClr();
-      if (!$("result").hidden || !$("loading").hidden) history.back();
-    }, 90000);
-  }
-  for (const ev of ["pointerdown", "keydown", "input", "scroll"]) addEventListener(ev, resetIdle, { capture: true, passive: true });
-  resetIdle();
-  document.addEventListener("visibilitychange", () => { if (document.hidden) maskAmount() });
-  addEventListener("pageshow", e => { if (e.persisted) { maskAmount(); q.value = ""; $("out").innerHTML = ""; syncClr() } });
+  // 뒤로/앞으로 캐시에서 다시 열려도 검색창은 비어 있게 (검색 기록 저장 안 함)
+  addEventListener("pageshow", e => { if (e.persisted) { q.value = ""; $("out").innerHTML = ""; syncClr() } });
 
   /* ---------- 돈다발 펑 (아래에서 위로 터졌다가 팔랑이며 떨어짐) ---------- */
   const BILLS = [  // 바탕, 테두리, 숫자
@@ -443,8 +465,48 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
         g.setTransform(d * Math.cos(p.r), d * Math.sin(p.r), -d * Math.sin(p.r) * Math.cos(p.f), d * Math.cos(p.r) * Math.cos(p.f), p.x * d, p.y * d);
         g.drawImage(p.s, -p.s.width / d / 2, -p.s.height / d / 2, p.s.width / d, p.s.height / d);
       }
-      if (alive && el < 7000) requestAnimationFrame(frame); else { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); cv.hidden = true }
+      if (alive && el < 7000 && !$("result").hidden) requestAnimationFrame(frame); else { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); cv.hidden = true }   // 결과 화면을 떠나면 바로 멈춤
     })(t0);
+  }
+
+  /* ---------- 명단 추가 (누구나 추가만 가능, 수정·삭제는 DB에서 막혀 있음) ---------- */
+  const dlg = $("addDlg"), af = $("addForm");
+  const way = () => af.querySelector("[name=aWay]:checked").value;
+  const syncWay = () => { $("aMealWrap").hidden = way() !== "ㅊ" };
+  function checkDup() {
+    const n = $("aName").value.trim(), hits = n && rows ? exactOf(n) : [];
+    $("aDup").hidden = !hits.length;
+    $("aDup").textContent = `같은 성함의 기록이 이미 ${hits.length}건 있어요. 다른 분이면 그대로 저장하세요.`;
+  }
+  $("addBtn").addEventListener("click", () => {
+    af.reset(); $("aErr").textContent = ""; $("aDup").hidden = true; syncWay();
+    const typed = q.value.trim(); if (typed && rows && !exactOf(typed).length) $("aName").value = typed;   // 못 찾은 이름을 그대로 채워 줌
+    closeSug(); dlg.showModal(); $("aName").focus(); checkDup();
+    load().then(checkDup).catch(() => {});
+  });
+  af.addEventListener("change", e => { if (e.target.name === "aWay") syncWay() });
+  $("aName").addEventListener("input", checkDup);
+  $("aCancel").addEventListener("click", () => dlg.close());
+  dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close() });   // 바깥 어두운 곳 누르면 닫기
+  af.addEventListener("submit", async e => {
+    e.preventDefault();
+    const name = $("aName").value.trim(), man = Number($("aAmt").value), meal = Number($("aMeal").value);
+    const err = m => { $("aErr").textContent = m };
+    if (!name) { err("성함을 입력해 주세요."); $("aName").focus(); return }
+    if (!Number.isInteger(man) || man < 1 || man > 1000) { err("금액을 만 원 단위 숫자로 입력해 주세요. (예: 10)"); $("aAmt").focus(); return }
+    if (way() === "ㅊ" && (!Number.isInteger(meal) || meal < 0 || meal > 20)) { err("식권은 0~20 사이 숫자로 입력해 주세요."); $("aMeal").focus(); return }
+    const rec = { name, amount: man * 10000, chk: way(), hall: way() === "ㅊ" ? meal : null, memo: $("aMemo").value.trim() || null };
+    $("aSave").disabled = true; err("");
+    const { data, error } = await sb.from("gifts").insert(rec).select("id,no,name,amount,chk,hall").single();
+    $("aSave").disabled = false;
+    if (error) { err(/permission|policy|denied|row-level/i.test(error.message) ? "아직 추가 권한이 열려 있지 않아요. 관리자에게 알려 주세요." : "저장하지 못했어요. 잠시 후 다시 시도해 주세요."); return }
+    if (rows) rows.push(data);
+    dlg.close(); q.value = ""; $("out").innerHTML = ""; syncClr();
+    toast(`${clean(name)} 님을 명단에 추가했어요.`);
+  });
+  function toast(m) {
+    const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.textContent = m;
+    document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
   }
 
   // 다음 화면 사진 미리 받아 두기
