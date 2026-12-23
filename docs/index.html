@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="preload" as="image" href="img/cover.jpg">
+<link rel="preload" as="image" href="img/cover.jpg?v=2">
 <title>축의금 조회</title>
 <style>
 :root{color-scheme:light;--bg:#F3F4F6;--surface:#fff;--line:#E2E4E8;--ink:#1E2024;--muted:#5F6470;--accent:#A8462F;--accent-ink:#fff}
@@ -29,12 +29,12 @@ button{font:inherit;cursor:pointer}
 .btn.light{background:#fff;color:#1E1A17}
 .btn.ghost{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 
-#cover{background-image:url(img/cover.jpg);background-position:50% 40%}
+#cover{background-image:url(img/cover.jpg?v=2);background-position:50% 50%}
 #cover h1{margin:0 0 6px;font-size:34px;letter-spacing:-.02em}
 #cover p{margin:0 0 28px;font-size:16px;opacity:.9;line-height:1.5}
 
-#result.visit{background-image:url(img/visit.jpg);background-position:50% 50%}
-#result.transfer{background-image:url(img/transfer.jpg);background-position:50% 35%}
+#result.visit{background-image:url(img/visit.jpg?v=2);background-position:50% 40%}
+#result.transfer{background-image:url(img/transfer.jpg?v=2);background-position:50% 35%}
 #result .tag{display:inline-block;margin:0 0 14px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45);font-size:13px;font-weight:600;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #result .nm{margin:0;font-size:22px;font-weight:600}
 #result .amt{margin:4px 0 10px;font-size:44px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
@@ -173,7 +173,7 @@ button{font:inherit;cursor:pointer}
   }
 
   // 결과 사진 미리 받아 두기
-  addEventListener("load", () => { for (const f of ["visit", "transfer"]) new Image().src = `img/${f}.jpg` });
+  addEventListener("load", () => { for (const f of ["visit", "transfer"]) new Image().src = `img/${f}.jpg?v=2` });
 })();
 if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {}));
 </script>
